@@ -1,15 +1,71 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
-  provider = "prisma-client"
-  output   = "../generated/prisma"
+  provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+enum Role {
+  RESIDENT
+  ADMIN
+}
+
+enum ReportStatus {
+  REPORTED
+  IN_PROGRESS
+  RESOLVED
+  REJECTED
+}
+
+model User {
+  id       Int      @id @default(autoincrement())
+  name     String
+  email    String   @unique
+  password String
+  role     Role     @default(RESIDENT)
+  reports  Report[]
+  upvotes  Upvote[]
+}
+
+model Category {
+  id      Int      @id @default(autoincrement())
+  name    String   @unique
+  reports Report[]
+}
+
+model Report {
+  id          Int            @id @default(autoincrement())
+  title       String
+  description String
+  area        String
+  status      ReportStatus   @default(REPORTED)
+  createdAt   DateTime       @default(now())
+  resolvedAt  DateTime?
+  authorId    Int
+  categoryId  Int
+  author      User           @relation(fields: [authorId], references: [id])
+  category    Category       @relation(fields: [categoryId], references: [id])
+  upvotes     Upvote[]
+  updates     StatusUpdate[]
+}
+
+model Upvote {
+  id       Int    @id @default(autoincrement())
+  userId   Int
+  reportId Int
+  user     User   @relation(fields: [userId], references: [id])
+  report   Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, reportId])
+}
+
+model StatusUpdate {
+  id        Int          @id @default(autoincrement())
+  reportId  Int
+  status    ReportStatus
+  note      String?
+  createdAt DateTime     @default(now())
+  report    Report       @relation(fields: [reportId], references: [id], onDelete: Cascade)
 }
