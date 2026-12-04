@@ -4,3 +4,5 @@ dist
 .env.test
 .env.local
 /generated/prisma
+
+*.tsbuildinfo
